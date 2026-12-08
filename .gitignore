@@ -1,0 +1,25 @@
+# Local planning material (not part of the submission)
+SPEC.md
+quote-marketplace.pdf
+docs/
+
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+dist/
+coverage/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
