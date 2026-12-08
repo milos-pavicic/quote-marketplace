@@ -1,0 +1,11 @@
+fastapi==0.165.2
+uvicorn[standard]==0.56.0
+sqlalchemy==2.1.10
+psycopg[binary]==3.3.10
+alembic==1.20.1
+pydantic-settings==2.16.4
+# dev tools (the container is the dev environment)
+pytest==9.2.0
+httpx2==2.18.1
+ruff==0.17.6
+mypy==2.4.1
