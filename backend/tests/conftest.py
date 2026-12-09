@@ -1,4 +1,4 @@
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.config import settings
 from app.db import get_db
 from app.main import app
+from app.models import Role
 
 # Always a separate database, so TRUNCATE before each test can never hit app data.
 TEST_URL = make_url(settings.database_url).set(database="solarmatch_test")
@@ -65,3 +66,19 @@ def client() -> Iterator[TestClient]:
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def login_as(client: TestClient) -> Callable[[Role, str], TestClient]:
+    """Registers a new user and returns a client logged in as them (its own cookies), so
+    `ann = login_as(Role.HOMEOWNER, "ann@x.com")` then `ann.post(...)` is Ann's request.
+    Uses `client` only for its database override."""
+
+    def make(role: Role, email: str) -> TestClient:
+        user_client = TestClient(app)
+        body = {"email": email, "password": "password123", "name": email, "role": role}
+        response = user_client.post("/api/auth/register", json=body)
+        assert response.status_code == 201, response.text
+        return user_client
+
+    return make
