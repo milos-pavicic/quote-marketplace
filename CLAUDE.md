@@ -19,7 +19,7 @@ Take-home: homeowners post projects, installers quote, homeowners compare and ac
 
 ## Backend rules
 
-- **Rules live in `app/services/`.** Routers stay thin: parse, call a service, return a schema. Services raise `NotFound` or `Conflict` and never import FastAPI.
+- **Rules live in `app/services/`.** Routers stay thin: parse, call a service, return a schema. Services raise `NotFoundError` or `BusinessRuleError` and never import FastAPI. A service owns its use case's transaction and calls `db.commit()` itself; routers never touch the database.
 - **Status codes:** 401 not logged in · 403 wrong role · **404 missing *or not yours*** (scope queries by owner, never a separate ownership check) · 409 wrong state · 422 validation.
 - **Every quote change** (create, edit, withdraw, accept) locks the project row first: `SELECT … FOR UPDATE`. The partial unique index `one_winner_per_project` is the backstop; only that constraint maps to 409.
 - **Money:** `NUMERIC` in the database, `Decimal` in Python, strings in JSON. Never float.
