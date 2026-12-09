@@ -1,8 +1,8 @@
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from app.models import Project, User
-from app.schemas import ProjectCreate
+from app.models import Project, ProjectStatus, Quote, QuoteStatus, User
+from app.schemas import ProjectCreate, ProjectDetail, ProjectPublic
 from app.services.errors import NotFoundError
 
 
@@ -26,3 +26,39 @@ def get_own_project(db: Session, owner: User, project_id: int) -> Project:
     if project is None:
         raise NotFoundError("Project not found")
     return project
+
+
+def list_open_projects(db: Session, state: str | None) -> list[Project]:
+    query = select(Project).where(Project.status == ProjectStatus.OPEN)
+    if state:
+        query = query.where(Project.state == state)
+    return list(db.scalars(query.order_by(Project.created_at.desc())))
+
+
+def get_project_for_installer(db: Session, installer: User, project_id: int) -> Project:
+    """Open projects, plus closed ones this installer quoted on. Anything else is 404."""
+    quoted_on_it = (
+        select(Quote.id)
+        .where(Quote.project_id == Project.id, Quote.installer_id == installer.id)
+        .exists()
+    )
+    project = db.scalar(
+        select(Project).where(
+            Project.id == project_id, or_(Project.status == ProjectStatus.OPEN, quoted_on_it)
+        )
+    )
+    if project is None:
+        raise NotFoundError("Project not found")
+    return project
+
+
+def project_for_installer(project: Project, installer_id: int) -> ProjectDetail | ProjectPublic:
+    """The only way an installer response gets a project: the street address goes
+    only to the installer whose quote was accepted."""
+    won = any(
+        quote.installer_id == installer_id and quote.status == QuoteStatus.ACCEPTED
+        for quote in project.quotes
+    )
+    if won:
+        return ProjectDetail.model_validate(project)
+    return ProjectPublic.model_validate(project)

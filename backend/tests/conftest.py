@@ -60,19 +60,38 @@ def _get_test_db() -> Iterator[Session]:
         yield session
 
 
-@pytest.fixture
-def client() -> Iterator[TestClient]:
+@pytest.fixture(autouse=True)
+def use_test_database() -> Iterator[None]:
+    """Every test: the app's get_db hands out test-database sessions instead."""
     app.dependency_overrides[get_db] = _get_test_db
-    with TestClient(app) as test_client:
-        yield test_client
+    yield
     app.dependency_overrides.clear()
 
 
 @pytest.fixture
-def login_as(client: TestClient) -> Callable[[Role, str], TestClient]:
+def client() -> Iterator[TestClient]:
+    """A logged-out client."""
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+LoginAs = Callable[[Role, str], TestClient]
+
+# A valid project body, as the frontend sends it.
+PROJECT = {
+    "streetAddress": "1 Main St",
+    "zipCode": "94103",
+    "state": "CA",
+    "monthlyBill": "150.00",
+    "roofType": "asphalt_shingle",
+    "note": "South-facing roof",
+}
+
+
+@pytest.fixture
+def login_as() -> LoginAs:
     """Registers a new user and returns a client logged in as them (its own cookies), so
-    `ann = login_as(Role.HOMEOWNER, "ann@x.com")` then `ann.post(...)` is Ann's request.
-    Uses `client` only for its database override."""
+    `owner = login_as(Role.HOMEOWNER, "owner@x.com")` then `owner.post(...)` is their request."""
 
     def make(role: Role, email: str) -> TestClient:
         user_client = TestClient(app)

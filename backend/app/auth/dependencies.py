@@ -28,3 +28,4 @@ def require_role(role: Role) -> Callable[[User], User]:
 
 
 Homeowner = Annotated[User, Depends(require_role(Role.HOMEOWNER))]
+Installer = Annotated[User, Depends(require_role(Role.INSTALLER))]

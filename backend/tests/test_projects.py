@@ -1,53 +1,41 @@
-from collections.abc import Callable
-
 import pytest
 from fastapi.testclient import TestClient
 
 from app.models import Role
-
-LoginAs = Callable[[Role, str], TestClient]
-
-PROJECT = {
-    "streetAddress": "1 Main St",
-    "zipCode": "94103",
-    "state": "CA",
-    "monthlyBill": "150.00",
-    "roofType": "asphalt_shingle",
-    "note": "South-facing roof",
-}
+from tests.conftest import PROJECT, LoginAs
 
 
 def test_homeowner_creates_and_reads_own_project(login_as: LoginAs) -> None:
-    ann = login_as(Role.HOMEOWNER, "ann@x.com")
+    owner = login_as(Role.HOMEOWNER, "owner@x.com")
 
-    created = ann.post("/api/projects", json=PROJECT)
+    created = owner.post("/api/projects", json=PROJECT)
     assert created.status_code == 201
     project = created.json()
     # camelCase out, money as an exact string, the owner sees the address.
     assert project == PROJECT | {"id": 1, "status": "open", "createdAt": project["createdAt"]}
 
-    assert ann.get(f"/api/projects/{project['id']}").json() == project
+    assert owner.get(f"/api/projects/{project['id']}").json() == project
 
-    newer = ann.post("/api/projects", json=PROJECT | {"zipCode": "10001", "state": "NY"}).json()
-    assert [p["id"] for p in ann.get("/api/projects").json()] == [newer["id"], project["id"]]
+    newer = owner.post("/api/projects", json=PROJECT | {"zipCode": "10001", "state": "NY"}).json()
+    assert [p["id"] for p in owner.get("/api/projects").json()] == [newer["id"], project["id"]]
 
 
 def test_other_homeowner_gets_404(login_as: LoginAs) -> None:
-    ann = login_as(Role.HOMEOWNER, "ann@x.com")
-    project_id = ann.post("/api/projects", json=PROJECT).json()["id"]
-    bob = login_as(Role.HOMEOWNER, "bob@x.com")
+    owner1 = login_as(Role.HOMEOWNER, "owner1@x.com")
+    project_id = owner1.post("/api/projects", json=PROJECT).json()["id"]
+    owner2 = login_as(Role.HOMEOWNER, "owner2@x.com")
 
-    others = bob.get(f"/api/projects/{project_id}")
-    missing = bob.get("/api/projects/999")
+    others = owner2.get(f"/api/projects/{project_id}")
+    missing = owner2.get("/api/projects/999")
 
-    # Identical answers, so Bob can't even tell that Ann's project exists.
+    # Identical answers, so owner2 can't even tell that owner1's project exists.
     assert others.status_code == missing.status_code == 404
     assert others.json() == missing.json() == {"detail": "Project not found"}
-    assert bob.get("/api/projects").json() == []
+    assert owner2.get("/api/projects").json() == []
 
 
 def test_only_homeowners_create_projects(client: TestClient, login_as: LoginAs) -> None:
-    installer = login_as(Role.INSTALLER, "sun@x.com")
+    installer = login_as(Role.INSTALLER, "installer@x.com")
 
     assert installer.post("/api/projects", json=PROJECT).status_code == 403
     assert client.post("/api/projects", json=PROJECT).status_code == 401
@@ -63,9 +51,9 @@ def test_only_homeowners_create_projects(client: TestClient, login_as: LoginAs) 
     ],
 )
 def test_invalid_project_input(login_as: LoginAs, field: str, value: str) -> None:
-    ann = login_as(Role.HOMEOWNER, "ann@x.com")
+    owner = login_as(Role.HOMEOWNER, "owner@x.com")
 
-    response = ann.post("/api/projects", json=PROJECT | {field: value})
+    response = owner.post("/api/projects", json=PROJECT | {field: value})
 
     assert response.status_code == 422
     assert [error["loc"][-1] for error in response.json()["detail"]] == [field]

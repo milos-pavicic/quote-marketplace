@@ -27,7 +27,7 @@ def _open_project(db: Session) -> Project:
     return project
 
 
-def _quote(project: Project, installer: User, **overrides: Any) -> Quote:
+def _prepare_quote(project: Project, installer: User, **overrides: Any) -> Quote:
     """A valid quote; overrides break one field at a time."""
     fields: dict[str, Any] = {
         "system_size_kw": Decimal("7.50"),
@@ -40,7 +40,7 @@ def _quote(project: Project, installer: User, **overrides: Any) -> Quote:
     return Quote(project=project, installer=installer, **(fields | overrides))
 
 
-def _installer() -> User:
+def _prepare_installer() -> User:
     return User(email="installer@test.com", password_hash="x", name="Sun Co", role=Role.INSTALLER)
 
 
@@ -55,7 +55,7 @@ def test_db_rejects_non_positive_quote_values(
     field: str, bad_value: Decimal, constraint: str
 ) -> None:
     with TestSessionLocal() as db:
-        db.add(_quote(_open_project(db), _installer(), **{field: bad_value}))
+        db.add(_prepare_quote(_open_project(db), _prepare_installer(), **{field: bad_value}))
 
         with pytest.raises(IntegrityError) as error:
             db.flush()
@@ -65,11 +65,11 @@ def test_db_rejects_non_positive_quote_values(
 
 def test_db_rejects_second_accepted_quote() -> None:
     with TestSessionLocal() as db:
-        project, installer = _open_project(db), _installer()
-        db.add(_quote(project, installer, status=QuoteStatus.ACCEPTED))
+        project, installer = _open_project(db), _prepare_installer()
+        db.add(_prepare_quote(project, installer, status=QuoteStatus.ACCEPTED))
         db.flush()
 
-        db.add(_quote(project, installer, status=QuoteStatus.ACCEPTED))
+        db.add(_prepare_quote(project, installer, status=QuoteStatus.ACCEPTED))
         with pytest.raises(IntegrityError) as error:
             db.flush()
 

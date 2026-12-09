@@ -1,12 +1,14 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.routers import auth, projects
+from app.routers import auth, marketplace, projects, quotes
 from app.services.errors import BusinessRuleError, NotFoundError
 
 app = FastAPI(title="SolarMatch")
 app.include_router(auth.router)
 app.include_router(projects.router)
+app.include_router(marketplace.router)
+app.include_router(quotes.router)
 
 
 @app.exception_handler(BusinessRuleError)
