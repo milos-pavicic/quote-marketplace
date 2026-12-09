@@ -35,16 +35,16 @@ def list_open_projects(db: Session, state: str | None) -> list[Project]:
     return list(db.scalars(query.order_by(Project.created_at.desc())))
 
 
-def get_project_for_installer(db: Session, installer: User, project_id: int) -> Project:
+def get_visible_project(db: Session, installer: User, project_id: int) -> Project:
     """Open projects, plus closed ones this installer quoted on. Anything else is 404."""
-    quoted_on_it = (
+    has_quoted = (
         select(Quote.id)
         .where(Quote.project_id == Project.id, Quote.installer_id == installer.id)
         .exists()
     )
     project = db.scalar(
         select(Project).where(
-            Project.id == project_id, or_(Project.status == ProjectStatus.OPEN, quoted_on_it)
+            Project.id == project_id, or_(Project.status == ProjectStatus.OPEN, has_quoted)
         )
     )
     if project is None:
@@ -52,13 +52,15 @@ def get_project_for_installer(db: Session, installer: User, project_id: int) -> 
     return project
 
 
-def project_for_installer(project: Project, installer_id: int) -> ProjectDetail | ProjectPublic:
+def redact_project_for_installer(
+    project: Project, installer_id: int
+) -> ProjectDetail | ProjectPublic:
     """The only way an installer response gets a project: the street address goes
     only to the installer whose quote was accepted."""
-    won = any(
+    has_won = any(
         quote.installer_id == installer_id and quote.status == QuoteStatus.ACCEPTED
         for quote in project.quotes
     )
-    if won:
+    if has_won:
         return ProjectDetail.model_validate(project)
     return ProjectPublic.model_validate(project)

@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pytest
 
-from app.services.pricing import price_per_watt
+from app.services.pricing import calculate_price_per_watt
 
 
 @pytest.mark.parametrize(
@@ -17,7 +17,7 @@ from app.services.pricing import price_per_watt
     ],
 )
 def test_price_per_watt(total_price: str, system_size_kw: str, expected: str) -> None:
-    result = price_per_watt(Decimal(total_price), Decimal(system_size_kw))
+    result = calculate_price_per_watt(Decimal(total_price), Decimal(system_size_kw))
 
     assert result == Decimal(expected)
     assert str(result) == expected  # always two decimal places, e.g. "2.80" not "2.8"

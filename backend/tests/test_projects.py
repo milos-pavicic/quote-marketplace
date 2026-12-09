@@ -25,12 +25,12 @@ def test_other_homeowner_gets_404(login_as: LoginAs) -> None:
     project_id = owner1.post("/api/projects", json=PROJECT).json()["id"]
     owner2 = login_as(Role.HOMEOWNER, "owner2@x.com")
 
-    others = owner2.get(f"/api/projects/{project_id}")
+    not_mine = owner2.get(f"/api/projects/{project_id}")
     missing = owner2.get("/api/projects/999")
 
     # Identical answers, so owner2 can't even tell that owner1's project exists.
-    assert others.status_code == missing.status_code == 404
-    assert others.json() == missing.json() == {"detail": "Project not found"}
+    assert not_mine.status_code == missing.status_code == 404
+    assert not_mine.json() == missing.json() == {"detail": "Project not found"}
     assert owner2.get("/api/projects").json() == []
 
 

@@ -31,7 +31,7 @@ def list_installer_quotes(db: Session, installer: User) -> list[Quote]:
 
 
 def update_quote(db: Session, installer: User, quote_id: int, data: QuoteUpdate) -> Quote:
-    quote = _own_pending_quote(db, installer, quote_id)
+    quote = _get_own_pending_quote(db, installer, quote_id)
     for field, value in data.model_dump(exclude_unset=True).items():
         setattr(quote, field, value)
     db.commit()
@@ -39,13 +39,13 @@ def update_quote(db: Session, installer: User, quote_id: int, data: QuoteUpdate)
 
 
 def withdraw_quote(db: Session, installer: User, quote_id: int) -> Quote:
-    quote = _own_pending_quote(db, installer, quote_id)
+    quote = _get_own_pending_quote(db, installer, quote_id)
     quote.status = QuoteStatus.WITHDRAWN
     db.commit()
     return quote
 
 
-def _own_pending_quote(db: Session, installer: User, quote_id: int) -> Quote:
+def _get_own_pending_quote(db: Session, installer: User, quote_id: int) -> Quote:
     """This installer's quote, with its project locked, and only while it's pending."""
     quote = db.scalar(select(Quote).where(Quote.id == quote_id, Quote.installer_id == installer.id))
     if quote is None:

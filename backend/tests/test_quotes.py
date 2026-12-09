@@ -21,12 +21,12 @@ QUOTE = {
 _owner_numbers = count(1)
 
 
-def _all_keys(data: Any) -> set[str]:
+def _collect_keys(data: Any) -> set[str]:
     """Every key anywhere in a JSON value, however deeply nested."""
     if isinstance(data, dict):
-        return set(data) | {key for value in data.values() for key in _all_keys(value)}
+        return set(data) | {key for value in data.values() for key in _collect_keys(value)}
     if isinstance(data, list):
-        return {key for item in data for key in _all_keys(item)}
+        return {key for item in data for key in _collect_keys(item)}
     return set()
 
 
@@ -54,7 +54,7 @@ def test_installer_never_sees_address_before_acceptance(login_as: LoginAs) -> No
     ]:
         response = installer.get(url)
         assert response.status_code == 200, url
-        keys = _all_keys(response.json())
+        keys = _collect_keys(response.json())
         assert "zipCode" in keys, url  # the project really is in the response...
         assert "streetAddress" not in keys, url  # ...just without its address
 
@@ -152,11 +152,11 @@ def test_state_filter(login_as: LoginAs) -> None:
     ny_id = _post_project(login_as, state="NY", zipCode="10001")
     installer = login_as(Role.INSTALLER, "installer@x.com")
 
-    def ids(url: str) -> set[int]:
+    def get_ids(url: str) -> set[int]:
         return {project["id"] for project in installer.get(url).json()}
 
-    assert ids("/api/marketplace/projects?state=CA") == {ca_id}
-    assert ids("/api/marketplace/projects") == {ca_id, ny_id}
+    assert get_ids("/api/marketplace/projects?state=CA") == {ca_id}
+    assert get_ids("/api/marketplace/projects") == {ca_id, ny_id}
     assert installer.get("/api/marketplace/projects?state=XX").status_code == 422
 
     owner = login_as(Role.HOMEOWNER, "owner@x.com")

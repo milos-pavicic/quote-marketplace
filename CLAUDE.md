@@ -25,7 +25,7 @@ Take-home: homeowners post projects, installers quote, homeowners compare and ac
 - **Status codes:** 401 not logged in · 403 wrong role · **404 missing *or not yours*** (scope queries by owner, never a separate ownership check) · 409 wrong state · 422 validation.
 - **Every quote change** (create, edit, withdraw, accept) locks the project row first: `SELECT … FOR UPDATE`. The partial unique index `one_winner_per_project` is the backstop; only that constraint maps to 409.
 - **Money:** `NUMERIC` in the database, `Decimal` in Python, strings in JSON. Never float.
-- **Installers never see `street_address`** unless their quote was accepted. Build installer responses through `project_for_installer`, never from an ORM object directly.
+- **Installers never see `street_address`** unless their quote was accepted. Build installer responses through `redact_project_for_installer`, never from an ORM object directly.
 - Enforce rules in the database too (CHECK constraints, unique indexes), not only in Python.
 - Synchronous endpoints (`def`), SQLAlchemy 2.0 style.
 
@@ -33,7 +33,7 @@ Take-home: homeowners post projects, installers quote, homeowners compare and ac
 
 - Python follows PEP 8: `snake_case` functions and fields, `PascalCase` classes, `StrEnum` with lowercase values.
 - **JSON is camelCase.** All schemas inherit `ApiModel` (`alias_generator=to_camel`). Enum values stay lowercase.
-- **Naming:** functions start with a verb for what they do (`create_project`, `get_own_project`, `list_open_projects`, `withdraw_quote`); variables and properties are nouns (`project`, `installer_name`). Functions that only compute a value may read like the value (`price_per_watt`).
+- **Naming:** functions start with a verb for what they do (`create_project`, `get_own_project`, `list_open_projects`, `withdraw_quote`); variables and properties are nouns (`project`, `installer_name`, the `price_per_watt` field); booleans read as `is_…`/`has_…` (`has_won`).
 - **Test naming:** helpers say how they create things: `_post_…` goes through the API, `_prepare_…` builds an object the test saves itself. Test users are named by role, not by person: `owner`, `installer`; with two of a kind, `owner1`/`owner2`, `installer1`/`installer2`.
 - Schemas are named `<Entity><Purpose>`, by shape not audience: `ProjectCreate`, `ProjectPublic`, `ProjectDetail`, `QuoteRead`.
 - Vue: Composition API, `<style scoped>`, vue-query for server data, Pinia only for the logged-in user. Frontend API types are generated from OpenAPI, never written by hand.

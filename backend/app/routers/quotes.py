@@ -5,23 +5,23 @@ from app.db import DbSession
 from app.models import Quote
 from app.schemas import QuoteRead, QuoteUpdate, QuoteWithProject
 from app.services import quotes
-from app.services.projects import project_for_installer
+from app.services.projects import redact_project_for_installer
 
 router = APIRouter(prefix="/api/quotes", tags=["quotes"])
 
 
-def _with_project(quote: Quote, installer_id: int) -> QuoteWithProject:
-    # The project is set explicitly through project_for_installer, never read from the
+def _attach_project(quote: Quote, installer_id: int) -> QuoteWithProject:
+    # The project is set explicitly through redact_project_for_installer, never read from the
     # ORM object, which would let Pydantic pick ProjectDetail and leak the address.
-    read = QuoteRead.model_validate(quote)
+    quote_read = QuoteRead.model_validate(quote)
     return QuoteWithProject(
-        **read.model_dump(), project=project_for_installer(quote.project, installer_id)
+        **quote_read.model_dump(), project=redact_project_for_installer(quote.project, installer_id)
     )
 
 
 @router.get("")
 def list_my_quotes(installer: Installer, db: DbSession) -> list[QuoteWithProject]:
-    return [_with_project(q, installer.id) for q in quotes.list_installer_quotes(db, installer)]
+    return [_attach_project(q, installer.id) for q in quotes.list_installer_quotes(db, installer)]
 
 
 @router.patch("/{quote_id}")

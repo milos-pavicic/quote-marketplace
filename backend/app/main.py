@@ -12,12 +12,12 @@ app.include_router(quotes.router)
 
 
 @app.exception_handler(BusinessRuleError)
-def business_rule_error(request: Request, error: BusinessRuleError) -> JSONResponse:
+def handle_business_rule_error(request: Request, error: BusinessRuleError) -> JSONResponse:
     return JSONResponse({"detail": str(error)}, status_code=409)
 
 
 @app.exception_handler(NotFoundError)
-def not_found_error(request: Request, error: NotFoundError) -> JSONResponse:
+def handle_not_found_error(request: Request, error: NotFoundError) -> JSONResponse:
     return JSONResponse({"detail": str(error)}, status_code=404)
 
 

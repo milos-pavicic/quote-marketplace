@@ -18,8 +18,8 @@ def list_open_projects(db: DbSession, state: UsState | None = None) -> list[Proj
 def get_project(
     project_id: int, installer: Installer, db: DbSession
 ) -> ProjectDetail | ProjectPublic:
-    project = projects.get_project_for_installer(db, installer, project_id)
-    return projects.project_for_installer(project, installer.id)
+    project = projects.get_visible_project(db, installer, project_id)
+    return projects.redact_project_for_installer(project, installer.id)
 
 
 @router.post("/{project_id}/quotes", status_code=status.HTTP_201_CREATED)

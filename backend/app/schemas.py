@@ -129,10 +129,10 @@ class QuoteRead(ApiModel):
     @computed_field  # type: ignore[prop-decorator]
     @property
     def price_per_watt(self) -> Decimal:
-        return pricing.price_per_watt(self.total_price, self.system_size_kw)
+        return pricing.calculate_price_per_watt(self.total_price, self.system_size_kw)
 
 
 class QuoteWithProject(QuoteRead):
     # Detail first: a project with an address is only ever built for the winner
-    # (see project_for_installer), and must not be cut down to Public.
+    # (see redact_project_for_installer), and must not be cut down to Public.
     project: ProjectDetail | ProjectPublic

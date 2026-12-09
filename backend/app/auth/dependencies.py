@@ -8,14 +8,14 @@ from app.db import DbSession
 from app.models import Role, User
 
 
-def current_user(db: DbSession, session_token: Annotated[str | None, Cookie()] = None) -> User:
+def get_current_user(db: DbSession, session_token: Annotated[str | None, Cookie()] = None) -> User:
     user = get_user_by_token(db, session_token) if session_token else None
     if user is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not logged in")
     return user
 
 
-CurrentUser = Annotated[User, Depends(current_user)]
+CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
 def require_role(role: Role) -> Callable[[User], User]:

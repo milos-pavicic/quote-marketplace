@@ -51,5 +51,5 @@ def logout(
 
 
 @router.get("/me")
-def me(user: CurrentUser) -> UserRead:
+def get_me(user: CurrentUser) -> UserRead:
     return UserRead.model_validate(user)

@@ -41,15 +41,15 @@ def test_session_lifecycle(client: TestClient) -> None:
 def test_login_error_does_not_reveal_email(client: TestClient) -> None:
     client.post("/api/auth/register", json=SIGNUP_DATA)
 
-    unknown = client.post(
+    unknown_email = client.post(
         "/api/auth/login", json={"email": "unknown@x.com", "password": "password123"}
     )
-    wrong = client.post(
+    wrong_password = client.post(
         "/api/auth/login", json={"email": SIGNUP_DATA["email"], "password": "wrong-pass"}
     )
 
-    assert unknown.status_code == wrong.status_code == 401
-    assert unknown.json() == wrong.json() == {"detail": "Invalid email or password"}
+    assert unknown_email.status_code == wrong_password.status_code == 401
+    assert unknown_email.json() == wrong_password.json() == {"detail": "Invalid email or password"}
 
 
 def test_email_is_case_insensitive(client: TestClient) -> None:
