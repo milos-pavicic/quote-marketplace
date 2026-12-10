@@ -40,7 +40,25 @@ The frontend forwards `/api` requests to the backend, so the browser only ever t
 
 ### 5. Demo data and accounts
 
-_Coming with the seed command._
+```bash
+make seed
+# without make: docker compose exec backend python -m app.seed
+```
+
+**It wipes the database and reloads the demo data**, so it's safe to run again whenever you want a fresh start.
+
+| Email | Password | Role | Try this |
+|---|---|---|---|
+| homeowner@demo.com | demo1234 | Homeowner | open the CA project, sort its quotes, accept one |
+| installer@demo.com | demo1234 | Installer | browse by state, submit, edit or withdraw a quote; see the street address on the won TX project |
+| installer2@demo.com | demo1234 | Installer | the competitor: their quote is declined when the homeowner accepts another |
+
+What's in it:
+- **CA, open:** three competing quotes, two from `installer` (alternatives) and one from `installer2`.
+- **TX, closed:** every status: `installer`'s quote accepted, their alternative declined, another withdrawn; `installer2`'s quote declined.
+- **NY and CO, open:** no quotes yet, so installers have something to filter and quote on.
+
+You can also register new accounts from the login page.
 
 ### Reset to a clean state
 
