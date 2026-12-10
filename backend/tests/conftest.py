@@ -1,5 +1,6 @@
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 from alembic import command
@@ -86,6 +87,26 @@ PROJECT = {
     "roofType": "asphalt_shingle",
     "note": "South-facing roof",
 }
+
+
+# A valid quote body, as the frontend sends it: $21,000 for 7.5 kW = $2.80 per watt.
+QUOTE = {
+    "systemSizeKw": "7.50",
+    "totalPrice": "21000.00",
+    "panelManufacturer": "REC",
+    "panelCount": 18,
+    "warrantyYears": 25,
+    "annualProductionKwh": 9800,
+    "message": "Can start next month",
+}
+
+
+def post_quote(installer: TestClient, project_id: int, **changes: Any) -> dict[str, Any]:
+    """The installer submits QUOTE (with any changes) through the API; returns the quote."""
+    url = f"/api/marketplace/projects/{project_id}/quotes"
+    response = installer.post(url, json=QUOTE | changes)
+    assert response.status_code == 201, response.text
+    return dict(response.json())
 
 
 @pytest.fixture

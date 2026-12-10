@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from app.auth.passwords import hash_password, verify_password
 from app.auth.sessions import create_session, delete_session
 from app.models import Role, User
-from app.services.errors import BusinessRuleError
+from app.services.errors import BusinessRuleError, get_violated_constraint
 
 
 def _normalize_email(email: str) -> str:
@@ -27,7 +27,7 @@ def register(db: Session, email: str, password: str, name: str, role: Role) -> t
         db.flush()
     except IntegrityError as error:
         # The unique index decides, so two simultaneous sign-ups can't both succeed.
-        if error.orig.diag.constraint_name != "users_email_key":  # type: ignore[union-attr]
+        if get_violated_constraint(error) != "users_email_key":
             raise
         raise BusinessRuleError("Email already registered") from error
     token = create_session(db, user.id)

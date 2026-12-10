@@ -132,6 +132,10 @@ class QuoteRead(ApiModel):
         return pricing.calculate_price_per_watt(self.total_price, self.system_size_kw)
 
 
+QuoteSort = Literal["totalPrice", "pricePerWatt", "warranty"]
+SortOrder = Literal["asc", "desc"]
+
+
 class QuoteWithProject(QuoteRead):
     # Detail first: a project with an address is only ever built for the winner
     # (see redact_project_for_installer), and must not be cut down to Public.

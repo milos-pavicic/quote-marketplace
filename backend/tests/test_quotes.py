@@ -2,21 +2,9 @@ from itertools import count
 from typing import Any
 
 import pytest
-from fastapi.testclient import TestClient
 
 from app.models import Role
-from tests.conftest import PROJECT, LoginAs
-
-QUOTE = {
-    "systemSizeKw": "7.50",
-    "totalPrice": "21000.00",
-    "panelManufacturer": "REC",
-    "panelCount": 18,
-    "warrantyYears": 25,
-    "annualProductionKwh": 9800,
-    "message": "Can start next month",
-}
-
+from tests.conftest import PROJECT, QUOTE, LoginAs, post_quote
 
 _owner_numbers = count(1)
 
@@ -36,16 +24,10 @@ def _post_project(login_as: LoginAs, **changes: str) -> int:
     return int(owner.post("/api/projects", json=PROJECT | changes).json()["id"])
 
 
-def _post_quote(installer: TestClient, project_id: int) -> dict[str, Any]:
-    response = installer.post(f"/api/marketplace/projects/{project_id}/quotes", json=QUOTE)
-    assert response.status_code == 201, response.text
-    return dict(response.json())
-
-
 def test_installer_never_sees_address_before_acceptance(login_as: LoginAs) -> None:
     project_id = _post_project(login_as)
     installer = login_as(Role.INSTALLER, "installer@x.com")
-    _post_quote(installer, project_id)
+    post_quote(installer, project_id)
 
     for url in [
         "/api/marketplace/projects",
@@ -62,7 +44,7 @@ def test_installer_never_sees_address_before_acceptance(login_as: LoginAs) -> No
 def test_quote_response(login_as: LoginAs) -> None:
     installer = login_as(Role.INSTALLER, "installer@x.com")
 
-    quote = _post_quote(installer, _post_project(login_as))
+    quote = post_quote(installer, _post_project(login_as))
 
     # $21,000 / 7,500 W, computed by the backend.
     assert quote["pricePerWatt"] == "2.80"
@@ -94,7 +76,7 @@ def test_quote_validation(login_as: LoginAs, field: str, value: str | int) -> No
 
 def test_patch_changes_only_sent_fields(login_as: LoginAs) -> None:
     installer = login_as(Role.INSTALLER, "installer@x.com")
-    quote_id = _post_quote(installer, _post_project(login_as))["id"]
+    quote_id = post_quote(installer, _post_project(login_as))["id"]
     url = f"/api/quotes/{quote_id}"
 
     # null can't erase a required field...
@@ -121,7 +103,7 @@ def test_quote_on_missing_project_is_404(login_as: LoginAs) -> None:
 
 def test_installer_cannot_touch_other_installers_quote(login_as: LoginAs) -> None:
     installer1 = login_as(Role.INSTALLER, "installer1@x.com")
-    quote_id = _post_quote(installer1, _post_project(login_as))["id"]
+    quote_id = post_quote(installer1, _post_project(login_as))["id"]
     installer2 = login_as(Role.INSTALLER, "installer2@x.com")
 
     edit = installer2.patch(f"/api/quotes/{quote_id}", json={"totalPrice": "1.00"})
@@ -134,7 +116,7 @@ def test_installer_cannot_touch_other_installers_quote(login_as: LoginAs) -> Non
 
 def test_withdraw_then_edit_is_409(login_as: LoginAs) -> None:
     installer = login_as(Role.INSTALLER, "installer@x.com")
-    quote_id = _post_quote(installer, _post_project(login_as))["id"]
+    quote_id = post_quote(installer, _post_project(login_as))["id"]
 
     withdrawn = installer.post(f"/api/quotes/{quote_id}/withdraw")
     assert withdrawn.json()["status"] == "withdrawn"
