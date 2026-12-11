@@ -132,7 +132,7 @@ class QuoteRead(ApiModel):
         return pricing.calculate_price_per_watt(self.total_price, self.system_size_kw)
 
 
-QuoteSort = Literal["totalPrice", "pricePerWatt", "warranty"]
+QuoteSort = Literal["installer", "systemSize", "totalPrice", "pricePerWatt", "warranty", "status"]
 SortOrder = Literal["asc", "desc"]
 
 

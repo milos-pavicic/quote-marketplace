@@ -108,9 +108,3 @@ async function submit() {
     <p>Already registered? <RouterLink to="/login">Log in</RouterLink></p>
   </form>
 </template>
-
-<style scoped>
-.field-error {
-  color: var(--p-red-500);
-}
-</style>

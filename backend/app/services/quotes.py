@@ -63,10 +63,16 @@ def withdraw_quote(db: Session, installer: User, quote_id: int) -> Quote:
     return quote
 
 
-_SORT_KEYS: dict[str, Callable[[Quote], Decimal | int]] = {
+# The winner first; withdrawn quotes never reach the list.
+_STATUS_RANK = {QuoteStatus.ACCEPTED: 0, QuoteStatus.PENDING: 1, QuoteStatus.DECLINED: 2}
+
+_SORT_KEYS: dict[str, Callable[[Quote], Decimal | int | str]] = {
+    "installer": lambda quote: quote.installer_name.lower(),
+    "systemSize": lambda quote: quote.system_size_kw,
     "totalPrice": lambda quote: quote.total_price,
     "pricePerWatt": lambda quote: calculate_price_per_watt(quote.total_price, quote.system_size_kw),
     "warranty": lambda quote: quote.warranty_years,
+    "status": lambda quote: _STATUS_RANK[quote.status],
 }
 
 

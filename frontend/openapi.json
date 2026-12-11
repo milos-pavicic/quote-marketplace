@@ -369,9 +369,12 @@
             "required": true,
             "schema": {
               "enum": [
+                "installer",
+                "systemSize",
                 "totalPrice",
                 "pricePerWatt",
-                "warranty"
+                "warranty",
+                "status"
               ],
               "type": "string",
               "title": "Sort"

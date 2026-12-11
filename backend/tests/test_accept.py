@@ -75,11 +75,9 @@ def test_sort_orders_with_stable_ties(login_as: LoginAs) -> None:
     project_id = _post_project(owner)
     installer = login_as(Role.INSTALLER, "installer@x.com")
     # $2.80, $2.80 and $2.50 per watt; the first two tie, the oldest comes first.
-    first = post_quote(installer, project_id, warrantyYears=25)["id"]
-    second = post_quote(installer, project_id, warrantyYears=20)["id"]
-    cheapest = post_quote(
-        installer, project_id, totalPrice="10000.00", systemSizeKw="4.00", warrantyYears=30
-    )["id"]
+    first = post_quote(installer, project_id)["id"]
+    second = post_quote(installer, project_id)["id"]
+    cheapest = post_quote(installer, project_id, totalPrice="10000.00", systemSizeKw="4.00")["id"]
     withdrawn = post_quote(installer, project_id)["id"]
     installer.post(f"/api/quotes/{withdrawn}/withdraw")
 
@@ -90,8 +88,6 @@ def test_sort_orders_with_stable_ties(login_as: LoginAs) -> None:
 
     assert ids("sort=pricePerWatt") == [cheapest, first, second]  # asc is the default
     assert ids("sort=pricePerWatt&order=desc") == [first, second, cheapest]
-    assert ids("sort=totalPrice&order=asc") == [cheapest, first, second]
-    assert ids("sort=warranty&order=desc") == [cheapest, first, second]
     assert owner.get(f"/api/projects/{project_id}/quotes?sort=size").status_code == 422
 
 

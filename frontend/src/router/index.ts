@@ -16,6 +16,17 @@ export const router = createRouter({
     { path: '/login', component: () => import('../views/LoginView.vue'), meta: { role: 'guest' } },
     { path: '/register', component: () => import('../views/RegisterView.vue'), meta: { role: 'guest' } },
     { path: '/projects', component: () => import('../views/ProjectListView.vue'), meta: { role: 'homeowner' } },
+    {
+      path: '/projects/new',
+      component: () => import('../views/ProjectCreateView.vue'),
+      meta: { role: 'homeowner' },
+    },
+    {
+      path: '/projects/:id(\\d+)',
+      component: () => import('../views/ProjectDetailView.vue'),
+      props: (route) => ({ id: Number(route.params.id) }),
+      meta: { role: 'homeowner' },
+    },
     { path: '/marketplace', component: () => import('../views/MarketplaceView.vue'), meta: { role: 'installer' } },
   ],
 })

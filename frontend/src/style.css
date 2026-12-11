@@ -19,6 +19,10 @@ a {
   color: var(--p-primary-600);
 }
 
+a.p-button {
+  text-decoration: none;
+}
+
 /* Login and register share one card layout. */
 .auth-form {
   display: flex;
@@ -37,4 +41,14 @@ a {
 }
 .auth-form button {
   margin-top: 1rem;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.field-error {
+  color: var(--p-red-500);
 }

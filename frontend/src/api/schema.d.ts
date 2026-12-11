@@ -737,7 +737,7 @@ export interface operations {
     list_project_quotes_api_projects__project_id__quotes_get: {
         parameters: {
             query: {
-                sort: "totalPrice" | "pricePerWatt" | "warranty";
+                sort: "installer" | "systemSize" | "totalPrice" | "pricePerWatt" | "warranty" | "status";
                 order?: "asc" | "desc";
             };
             header?: never;
