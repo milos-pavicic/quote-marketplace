@@ -1,7 +1,13 @@
-from fastapi.testclient import TestClient
+import threading
 
-from app.models import Role
-from tests.conftest import PROJECT, QUOTE, LoginAs, post_quote
+from fastapi.testclient import TestClient
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.models import Project, Quote, QuoteStatus, Role, User
+from app.services import quotes
+from app.services.errors import BusinessRuleError
+from tests.conftest import PROJECT, QUOTE, LoginAs, TestSessionLocal, post_quote
 
 
 def _post_project(owner: TestClient) -> int:
@@ -37,6 +43,43 @@ def test_accept_closes_project_and_declines_others(login_as: LoginAs) -> None:
     late = installer2.post(f"/api/marketplace/projects/{project_id}/quotes", json=QUOTE)
     assert (late.status_code, late.json()) == (409, {"detail": "Project is closed"})
     assert _accept(owner, project_id, b1) == (409, {"detail": "Project is closed"})
+
+
+def test_second_accept_waits_for_the_first(login_as: LoginAs) -> None:
+    owner = login_as(Role.HOMEOWNER, "owner@x.com")
+    project_id = _post_project(owner)
+    first_id = post_quote(login_as(Role.INSTALLER, "installer1@x.com"), project_id)["id"]
+    second_id = post_quote(login_as(Role.INSTALLER, "installer2@x.com"), project_id)["id"]
+    results: list[str] = []
+
+    def accept(db: Session, quote_id: int) -> None:
+        homeowner = db.scalars(select(User).where(User.email == "owner@x.com")).one()
+        try:
+            quotes.accept_quote(db, homeowner, project_id, quote_id)
+            results.append("accepted")
+        except BusinessRuleError as error:
+            results.append(str(error))
+
+    def accept_second() -> None:
+        with TestSessionLocal() as db:  # its own session, like a separate request
+            accept(db, second_id)
+
+    with TestSessionLocal() as db:
+        # Request 1 is in the middle of an accept: it holds the project lock, not committed yet.
+        db.scalar(select(Project).where(Project.id == project_id).with_for_update())
+        second = threading.Thread(target=accept_second)
+        second.start()
+        second.join(timeout=1)
+        assert second.is_alive(), "the second accept should wait for the lock"
+        accept(db, first_id)  # request 1 finishes and commits, which releases the lock
+
+    second.join()
+    assert results == ["accepted", "Project is closed"]
+    with TestSessionLocal() as db:
+        accepted_count = db.scalar(
+            select(func.count()).select_from(Quote).where(Quote.status == QuoteStatus.ACCEPTED)
+        )
+    assert accepted_count == 1
 
 
 def test_winner_sees_address_loser_does_not(login_as: LoginAs) -> None:
