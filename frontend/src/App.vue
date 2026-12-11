@@ -24,10 +24,10 @@ async function logout() {
         v-if="auth.user.role === 'homeowner'"
         to="/projects"
       >My projects</RouterLink>
-      <RouterLink
-        v-else
-        to="/marketplace"
-      >Marketplace</RouterLink>
+      <template v-else>
+        <RouterLink to="/marketplace">Marketplace</RouterLink>
+        <RouterLink to="/quotes">My quotes</RouterLink>
+      </template>
     </nav>
     <span class="user-name">{{ auth.user.name }}</span>
     <Button
@@ -50,6 +50,10 @@ async function logout() {
   padding: 0.75rem 1.5rem;
   background: white;
   border-bottom: 1px solid var(--p-surface-200);
+}
+.app-header nav {
+  display: flex;
+  gap: 1rem;
 }
 .user-name {
   margin-left: auto;

@@ -11,24 +11,18 @@ import { useRouter } from 'vue-router'
 
 import { errorMessage, fieldErrors } from '../api/errors'
 import { useCreateProject } from '../api/queries'
-import type { ProjectCreate, RoofType } from '../api/types'
+import type { ProjectCreate, RoofType, UsState } from '../api/types'
 import FormField from '../components/FormField.vue'
 import { roofTypeLabels } from '../format'
+import { usStates } from '../states'
 
 const router = useRouter()
 const createProject = useCreateProject()
 
-// The API only accepts these (UsState in schemas.py); the type check catches a typo.
-const states: ProjectCreate['state'][] = [
-  'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC', 'FL', 'GA', 'HI', 'ID',
-  'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO',
-  'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA',
-  'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY',
-]
 const roofTypes = Object.entries(roofTypeLabels).map(([value, label]) => ({ value, label }))
 
 type ProjectForm = Omit<ProjectCreate, 'state' | 'monthlyBill' | 'roofType' | 'note'> & {
-  state: ProjectCreate['state'] | null
+  state: UsState | null
   monthlyBill: number | null
   roofType: RoofType | null
   note: string
@@ -106,7 +100,7 @@ const submit = handleSubmit(async (values) => {
       >
         <Select
           v-bind="field"
-          :options="states"
+          :options="usStates"
           filter
           fluid
         />

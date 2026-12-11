@@ -28,6 +28,13 @@ export const router = createRouter({
       meta: { role: 'homeowner' },
     },
     { path: '/marketplace', component: () => import('../views/MarketplaceView.vue'), meta: { role: 'installer' } },
+    {
+      path: '/marketplace/:id(\\d+)',
+      component: () => import('../views/MarketplaceProjectView.vue'),
+      props: (route) => ({ id: Number(route.params.id) }),
+      meta: { role: 'installer' },
+    },
+    { path: '/quotes', component: () => import('../views/MyQuotesView.vue'), meta: { role: 'installer' } },
   ],
 })
 

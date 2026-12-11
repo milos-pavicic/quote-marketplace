@@ -170,22 +170,6 @@ function confirmAccept(quote: QuoteRead) {
 </template>
 
 <style scoped>
-.back-link {
-  display: inline-block;
-  margin-bottom: 0.5rem;
-}
-.facts {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.25rem 1.5rem;
-  margin: 0 0 2rem;
-}
-.facts dt {
-  font-weight: 500;
-}
-.facts dd {
-  margin: 0;
-}
 .quote-detail {
   font-size: 0.875rem;
   color: var(--p-surface-500);
