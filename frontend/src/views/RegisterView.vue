@@ -4,47 +4,55 @@ import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import Password from 'primevue/password'
 import SelectButton from 'primevue/selectbutton'
+import { useForm } from 'vee-validate'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { errorMessage, fieldErrors } from '../api/errors'
-import type { Role } from '../api/types'
+import type { RegisterRequest } from '../api/types'
+import FormField from '../components/FormField.vue'
 import { getHomePath } from '../router/guard'
 import { useAuthStore } from '../stores/auth'
 
 const auth = useAuthStore()
 const router = useRouter()
-const form = ref({ name: '', email: '', password: '', role: 'homeowner' as Role })
 const roles = [
   { label: 'Homeowner', value: 'homeowner' },
   { label: 'Installer', value: 'installer' },
 ]
 const MIN_PASSWORD_LENGTH = 8
-const fieldErrorsByName = ref<Record<string, string>>({})
+
+// Same rules as RegisterRequest in schemas.py, so most mistakes show up without a request.
+// The ?. guards: rules also run with undefined when the form unmounts after a successful submit.
+const { handleSubmit, setErrors, isSubmitting } = useForm<RegisterRequest>({
+  initialValues: { role: 'homeowner', name: '', email: '', password: '' },
+  validationSchema: {
+    name: (value?: string) => !!value?.trim() || 'Enter your name',
+    email: (value?: string) => !!value?.includes('@') || 'Enter a valid email',
+    password: (value?: string) =>
+      (value?.length ?? 0) >= MIN_PASSWORD_LENGTH || `At least ${MIN_PASSWORD_LENGTH} characters`,
+  },
+})
+
 const formError = ref('')
 
-async function submit() {
-  fieldErrorsByName.value = {}
+const submit = handleSubmit(async (values) => {
   formError.value = ''
-  // Same rule as the server (RegisterRequest), checked here first so the user gets instant feedback.
-  if (form.value.password.length < MIN_PASSWORD_LENGTH) {
-    fieldErrorsByName.value = { password: `At least ${MIN_PASSWORD_LENGTH} characters` }
-    return
-  }
   try {
-    await auth.register(form.value)
+    await auth.register(values)
     await router.push(getHomePath(auth.user!))
   } catch (e) {
-    fieldErrorsByName.value = fieldErrors(e)
-    if (Object.keys(fieldErrorsByName.value).length === 0) formError.value = errorMessage(e)
+    const apiFieldErrors = fieldErrors(e)
+    setErrors(apiFieldErrors)
+    if (Object.keys(apiFieldErrors).length === 0) formError.value = errorMessage(e)
   }
-}
+})
 </script>
 
 <template>
   <form
     class="auth-form"
-    @submit.prevent="submit"
+    @submit="submit"
   >
     <h1>Create an account</h1>
     <Message
@@ -53,57 +61,60 @@ async function submit() {
     >
       {{ formError }}
     </Message>
-    <label id="role-label">I am a</label>
-    <SelectButton
-      v-model="form.role"
-      fluid
-      :options="roles"
-      option-label="label"
-      option-value="value"
-      :allow-empty="false"
-      aria-labelledby="role-label"
-    />
-    <label for="name">Name</label>
-    <InputText
-      id="name"
-      v-model="form.name"
-      fluid
-      required
-    />
-    <small
-      v-if="fieldErrorsByName.name"
-      class="field-error"
-    >{{ fieldErrorsByName.name }}</small>
-    <label for="email">Email</label>
-    <InputText
-      id="email"
-      v-model="form.email"
-      fluid
-      type="email"
-      autocomplete="email"
-      required
-    />
-    <small
-      v-if="fieldErrorsByName.email"
-      class="field-error"
-    >{{ fieldErrorsByName.email }}</small>
-    <label for="password">Password (at least {{ MIN_PASSWORD_LENGTH }} characters)</label>
-    <Password
-      v-model="form.password"
-      fluid
-      input-id="password"
-      :feedback="false"
-      toggle-mask
-      autocomplete="new-password"
-      required
-    />
-    <small
-      v-if="fieldErrorsByName.password"
-      class="field-error"
-    >{{ fieldErrorsByName.password }}</small>
+    <FormField
+      v-slot="{ field }"
+      name="role"
+      label="I am a"
+    >
+      <SelectButton
+        v-bind="field"
+        :options="roles"
+        option-label="label"
+        option-value="value"
+        :allow-empty="false"
+        fluid
+      />
+    </FormField>
+    <FormField
+      v-slot="{ field }"
+      name="name"
+      label="Name"
+    >
+      <InputText
+        v-bind="field"
+        autocomplete="name"
+        fluid
+      />
+    </FormField>
+    <FormField
+      v-slot="{ field }"
+      name="email"
+      label="Email"
+    >
+      <InputText
+        v-bind="field"
+        type="email"
+        autocomplete="email"
+        fluid
+      />
+    </FormField>
+    <FormField
+      v-slot="{ field }"
+      name="password"
+      :label="`Password (at least ${MIN_PASSWORD_LENGTH} characters)`"
+    >
+      <Password
+        v-bind="field"
+        :feedback="false"
+        toggle-mask
+        autocomplete="new-password"
+        fluid
+      />
+    </FormField>
     <Button
       type="submit"
       label="Create account"
+      :loading="isSubmitting"
     />
     <p>Already registered? <RouterLink to="/login">Log in</RouterLink></p>
   </form>
