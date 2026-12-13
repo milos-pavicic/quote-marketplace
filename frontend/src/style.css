@@ -49,6 +49,15 @@ a.p-button {
   color: var(--p-red-500);
 }
 
+/* Space below alerts. The login, register and new-project forms already space them with gap. */
+.p-message {
+  margin-bottom: 10px;
+}
+.auth-form .p-message,
+.project-form .p-message {
+  margin-bottom: 0;
+}
+
 /* Project pages: the back link and the facts list. */
 .back-link {
   display: inline-block;

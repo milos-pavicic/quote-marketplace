@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, computed_field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, computed_field
 from pydantic.alias_generators import to_camel
 
 from app.models import ProjectStatus, QuoteStatus, Role, RoofType
@@ -10,23 +10,30 @@ from app.services import pricing
 
 
 class ApiModel(BaseModel):
-    """camelCase in JSON, snake_case in Python."""
+    """camelCase in JSON, snake_case in Python. Text is trimmed, so "   " fails min_length."""
 
     model_config = ConfigDict(
-        alias_generator=to_camel, validate_by_name=True, validate_by_alias=True
+        alias_generator=to_camel,
+        validate_by_name=True,
+        validate_by_alias=True,
+        str_strip_whitespace=True,
     )
+
+
+# Passwords are kept exactly as typed: a space can be part of one.
+Password = Annotated[str, StringConstraints(strip_whitespace=False)]
 
 
 class RegisterRequest(ApiModel):
     email: EmailStr
-    password: str = Field(min_length=8)
+    password: Password = Field(min_length=8)
     name: str = Field(min_length=1, max_length=120)
     role: Role
 
 
 class LoginRequest(ApiModel):
     email: str
-    password: str
+    password: Password
 
 
 class UserRead(ApiModel):

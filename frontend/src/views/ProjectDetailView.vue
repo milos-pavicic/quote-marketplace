@@ -53,7 +53,7 @@ function confirmAccept(quote: QuoteRead) {
   >
     {{ errorMessage(project.error.value) }}
   </Message>
-  <template v-if="project.data.value">
+  <template v-else-if="project.data.value">
     <div class="page-header">
       <h1>{{ project.data.value.streetAddress }}</h1>
       <StatusTag :status="project.data.value.status" />

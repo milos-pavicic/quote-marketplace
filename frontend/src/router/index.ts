@@ -35,6 +35,8 @@ export const router = createRouter({
       meta: { role: 'installer' },
     },
     { path: '/quotes', component: () => import('../views/MyQuotesView.vue'), meta: { role: 'installer' } },
+    // No role: anyone, logged in or not, sees it.
+    { path: '/:pathMatch(.*)*', component: () => import('../views/NotFoundView.vue') },
   ],
 })
 

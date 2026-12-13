@@ -44,6 +44,7 @@ def test_only_homeowners_create_projects(client: TestClient, login_as: LoginAs) 
 @pytest.mark.parametrize(
     ("field", "value"),
     [
+        ("streetAddress", "   "),  # only spaces: trimmed to empty
         ("zipCode", "1234"),
         ("state", "XX"),
         ("monthlyBill", "0"),

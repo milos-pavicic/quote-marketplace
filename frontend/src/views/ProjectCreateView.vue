@@ -32,10 +32,11 @@ type ProjectForm = Omit<ProjectCreate, 'state' | 'monthlyBill' | 'roofType' | 'n
 const { handleSubmit, setErrors } = useForm<ProjectForm>({
   initialValues: { streetAddress: '', zipCode: '', state: null, monthlyBill: null, roofType: null, note: '' },
   validationSchema: {
-    streetAddress: (value: string) => value !== '' || 'Enter your street address',
+    streetAddress: (value: string) => !!value?.trim() || 'Enter your street address',
     zipCode: (value: string) => /^\d{5}$/.test(value) || 'Enter a 5-digit ZIP code',
     state: (value: string | null) => value !== null || 'Choose a state',
-    monthlyBill: (value: number | null) => (value ?? 0) > 0 || 'Enter your average monthly bill',
+    monthlyBill: (value: number | null) =>
+      value == null ? 'Enter your average monthly bill' : value > 0 || 'Must be greater than 0',
     roofType: (value: RoofType | null) => value !== null || 'Choose a roof type',
   },
 })

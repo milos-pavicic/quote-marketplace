@@ -5,7 +5,14 @@ import { api } from './client'
 import type { ProjectCreate, QuoteCreate, QuoteSort, QuoteUpdate, SortOrder, UsState } from './types'
 
 // One shared client, so logout can clear every cached response.
-export const queryClient = new QueryClient()
+export const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // Retry only network failures (fetch throws TypeError). A 404 won't change, so show it at once.
+      retry: (failureCount, error) => error instanceof TypeError && failureCount < 3,
+    },
+  },
+})
 
 type Id = MaybeRefOrGetter<number>
 
@@ -77,7 +84,7 @@ export function useAcceptQuote(projectId: Id) {
         }),
       ),
     // All of 'projects': the project, its quotes and the list's status column all change.
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.projects() }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.projects() }),
   })
 }
 
@@ -105,6 +112,8 @@ export function useMyQuotes() {
 }
 
 // A quote change shows up in My quotes and on the marketplace project page.
+// onSettled, not onSuccess: a 409 means the screen is out of date (e.g. the project closed
+// meanwhile), so refetch after failures too.
 function invalidateQuotes() {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: queryKeys.myQuotes() }),
@@ -121,7 +130,7 @@ export function useCreateQuote(projectId: Id) {
           body,
         }),
       ),
-    onSuccess: invalidateQuotes,
+    onSettled: invalidateQuotes,
   })
 }
 
@@ -129,7 +138,7 @@ export function useUpdateQuote() {
   return useMutation({
     mutationFn: ({ quoteId, body }: { quoteId: number; body: QuoteUpdate }) =>
       unwrap(api.PATCH('/api/quotes/{quote_id}', { params: { path: { quote_id: quoteId } }, body })),
-    onSuccess: invalidateQuotes,
+    onSettled: invalidateQuotes,
   })
 }
 
@@ -137,6 +146,6 @@ export function useWithdrawQuote() {
   return useMutation({
     mutationFn: (quoteId: number) =>
       unwrap(api.POST('/api/quotes/{quote_id}/withdraw', { params: { path: { quote_id: quoteId } } })),
-    onSuccess: invalidateQuotes,
+    onSettled: invalidateQuotes,
   })
 }

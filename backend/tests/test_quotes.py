@@ -59,6 +59,7 @@ def test_quote_response(login_as: LoginAs) -> None:
         ("systemSizeKw", "0"),
         ("totalPrice", "-1"),
         ("systemSizeKw", "0.001"),  # too many decimals: a 422, not a database error
+        ("panelManufacturer", "   "),  # only spaces: trimmed to empty
         ("panelCount", 0),
         ("annualProductionKwh", 3_000_000_000),  # too big for the database column
     ],

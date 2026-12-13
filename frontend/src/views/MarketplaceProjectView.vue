@@ -42,13 +42,20 @@ async function submitQuote(body: QuoteCreate) {
   >
     ← Marketplace
   </RouterLink>
+  <!-- Up here, not in the form: after "Project is closed" the page refetches, which hides the form. -->
+  <Message
+    v-if="formError"
+    severity="error"
+  >
+    {{ formError }}
+  </Message>
   <Message
     v-if="project.isError.value"
     severity="error"
   >
     {{ errorMessage(project.error.value) }}
   </Message>
-  <template v-if="project.data.value">
+  <template v-else-if="project.data.value">
     <div class="page-header">
       <!-- The street address only comes back once this installer's quote won. -->
       <h1>
@@ -91,12 +98,6 @@ async function submitQuote(body: QuoteCreate) {
 
     <template v-if="project.data.value.status === 'open'">
       <h2>Submit a quote</h2>
-      <Message
-        v-if="formError"
-        severity="error"
-      >
-        {{ formError }}
-      </Message>
       <QuoteForm
         :errors="apiFieldErrors"
         submit-label="Submit quote"
